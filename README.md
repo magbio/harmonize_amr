@@ -15,7 +15,7 @@ Detailed documentation is available in the **[HarmonizeAMR Wiki](https://gitlab.
 <a href="https://gitlab.com/FLI_Bioinfo/harmonize_amr/-/wikis/home">
   <img src="docs/images/harmonizeamr_wiki_banner.png"
        alt="HarmonizeAMR Wiki"
-       width="750">
+       width="500">
 </a>
 
 The Wiki includes:
