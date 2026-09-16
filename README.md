@@ -22,3 +22,27 @@ The Wiki includes:
 * output-file descriptions
 * command-line options
 * methodological details
+
+## Example output
+
+HarmonizeAMR generates summary tables and figures that
+provide complementary views of the integrated AMR results.
+
+### AMR source support patterns
+
+The AMR source support plot summarizes how integrated AMR determinants are
+supported across the included detection tools and reference databases.
+Each pattern represents a distinct combination of supporting sources, while
+the bar above shows the number of integrated determinants associated with
+that pattern.
+
+![AMR source support patterns](docs/images/database_support_patterns.webp)
+
+### Integrated AMR profile overview
+
+The integrated AMR profile overview combines determinant prevalence, source
+support, and the AMR profiles observed across samples. It provides a compact
+view of which determinants are common, how they are supported by the different
+sources, and how they contribute to distinct AMR profiles.
+
+![Integrated AMR profile overview](docs/images/amr_profile_overview.webp)
