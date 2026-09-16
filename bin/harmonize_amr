@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+
+set -Eeuo pipefail
+
+# ---------------------------------------------------------------------------
+# HarmonizeAMR core launcher
+#
+# This wrapper is installed in bin/. The core Python script is located at:
+#
+#   bin/../workflow/scripts/harmonize_amr.py
+#
+# The user's current working directory is preserved.
+# ---------------------------------------------------------------------------
+
+if ! pwd -P >/dev/null 2>&1; then 
+    printf '\nERROR: current working directory is not accessible.\n' >&2 
+    printf 'Change to a valid directory and run the command again.\n\n' >&2
+    exit 1
+fi
+
+# Resolve the real location of this wrapper, following symbolic links.
+SOURCE=${BASH_SOURCE[0]}
+
+while [[ -L "$SOURCE" ]]; do
+    BIN_DIR=$(cd -P -- "$(dirname -- "$SOURCE")" && pwd)
+    TARGET=$(readlink -- "$SOURCE")
+
+    if [[ "$TARGET" = /* ]]; then
+        SOURCE=$TARGET
+    else
+        SOURCE="$BIN_DIR/$TARGET"
+    fi
+done
+
+BIN_DIR=$(cd -P -- "$(dirname -- "$SOURCE")" && pwd)
+
+# HarmonizeAMR core script relative to bin/.
+SCRIPT="$BIN_DIR/../workflow/scripts/harmonize_amr.py"
+
+# Resolve to a clean absolute path.
+SCRIPT=$(cd -P -- "$(dirname -- "$SCRIPT")" && pwd)/$(basename -- "$SCRIPT")
+
+if [[ ! -f "$SCRIPT" ]]; then
+    printf '\nERROR: HarmonizeAMR core script was not found:\n' >&2
+    printf '  %s\n\n' "$SCRIPT" >&2
+    exit 1
+fi
+
+PYTHON_BIN=${PYTHON:-python3}
+
+if ! command -v "$PYTHON_BIN" >/dev/null 2>&1; then
+    printf '\nERROR: Python interpreter "%s" was not found.\n' "$PYTHON_BIN" >&2
+    printf 'Activate the appropriate environment and try again.\n\n' >&2
+    exit 1
+fi
+
+exec "$PYTHON_BIN" "$SCRIPT" "$@"

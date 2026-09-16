@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+
+set -Eeuo pipefail
+
+# ---------------------------------------------------------------------------
+# HarmonizeAMR-wf launcher
+#
+# This wrapper is installed in bin/. The Python launcher is located at:
+#
+#   bin/../workflow/scripts/run_harmonize_amr.py
+#
+# The user's current working directory is preserved because Snakemake creates
+# its .snakemake directory relative to the directory from which the workflow
+# is launched.
+# ---------------------------------------------------------------------------
+
+# Ensure that the current working directory is accessible.
+if ! pwd -P >/dev/null 2>&1; then
+    printf '\nERROR: current working directory is not accessible.\n' >&2
+    printf 'Change to a valid directory and run the command again.\n\n' >&2
+    exit 1
+fi
+
+# Resolve the real location of this wrapper, following symbolic links.
+SOURCE=${BASH_SOURCE[0]}
+
+while [[ -L "$SOURCE" ]]; do
+    BIN_DIR=$(cd -P -- "$(dirname -- "$SOURCE")" && pwd)
+    TARGET=$(readlink -- "$SOURCE")
+
+    if [[ "$TARGET" = /* ]]; then
+        SOURCE=$TARGET
+    else
+        SOURCE="$BIN_DIR/$TARGET"
+    fi
+done
+
+BIN_DIR=$(cd -P -- "$(dirname -- "$SOURCE")" && pwd)
+
+# Main Python launcher relative to bin/.
+LAUNCHER="$BIN_DIR/../workflow/scripts/run_harmonize_amr.py"
+
+# Resolve to a clean absolute path.
+LAUNCHER=$(cd -P -- "$(dirname -- "$LAUNCHER")" && pwd)/$(basename -- "$LAUNCHER")
+
+# Check that the launcher exists.
+if [[ ! -f "$LAUNCHER" ]]; then
+    printf '\nERROR: HarmonizeAMR-wf launcher was not found:\n' >&2
+    printf '  %s\n\n' "$LAUNCHER" >&2
+    exit 1
+fi
+
+# Allow an alternative Python interpreter through the PYTHON environment
+# variable; otherwise use python3.
+PYTHON_BIN=${PYTHON:-python3}
+
+if ! command -v "$PYTHON_BIN" >/dev/null 2>&1; then
+    printf '\nERROR: Python interpreter "%s" was not found.\n' "$PYTHON_BIN" >&2
+    printf 'Activate the HarmonizeAMR-wf environment and try again.\n\n' >&2
+    exit 1
+fi
+
+exec "$PYTHON_BIN" "$LAUNCHER" "$@"

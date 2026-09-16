@@ -1,0 +1,108 @@
+# HarmonizeAMR assembly-resistance workflow v1.11.0
+# All callers analyse the SAME prepared assembly so genomic coordinates are comparable.
+
+samples: config/samples.tsv
+results_dir: results
+database_dir: ../resources/databases
+
+# Optional pre-normalized, assembly-coordinate callsets from additional callers.
+# Each table must follow the HarmonizeAMR normalized schema and contain its own
+# source column. These files are passed directly to HarmonizeAMR.
+extra_normalized_callsets: []
+
+# Optional text/TSV provenance files for additional externally prepared callsets.
+# They are copied into the final software_and_databases.tsv summary as compact text.
+extra_provenance_files: []
+
+# Tool execution. Set enabled: false to remove a caller from the DAG and from HarmonizeAMR.
+tools:
+  amrfinderplus:
+    enabled: true
+    threads: 8
+    organism_default: ""       # fallback AMRFinderPlus taxgroup; per-sample amrfinder_organism overrides
+    ident_min: -1               # AMRFinderPlus curated threshold when available
+    coverage_min: 0.5           # fraction, 0-1
+    plus: false                 # keep false for resistance-only output
+    enable_protein_search: true
+    extra: ""
+
+  card_rgi:
+    enabled: true
+    threads: 8
+    data_type: wgs              # wgs | plasmid | chromosome | NA
+    include_loose: false
+    include_nudge: false
+    low_quality: false
+    aligner: BLAST              # BLAST | DIAMOND
+    extra: ""
+
+  resfinder:
+    enabled: true
+    threads: 1                 # current assembly/BLAST CLI has no general thread option
+    species: Other             # fallback; per-sample resfinder_species overrides in mixed-species cohorts
+    min_identity: 0.90          # fraction, 0-1
+    min_coverage: 0.60          # fraction, 0-1
+    extra: ""
+
+  abricate:
+    enabled: true
+    threads: 4
+    databases: [ncbi, card, resfinder, argannot, megares]
+    min_identity: 90            # percent
+    min_coverage: 60            # percent
+    extra: ""
+
+
+  custom_blast:
+    enabled: false
+    threads: 4
+    fasta: ../resources/custom_amr.fasta
+    label: CustomAMR
+    database_version: custom
+    min_identity: 90            # percent
+    min_coverage: 60            # percent of reference sequence
+    evalue: 1e-20
+    extra: ""
+
+# Persistent databases created under database_dir.
+databases:
+  amrfinderplus:
+    update: true                # first run downloads current AMRFinderPlus database
+  resfinder:
+    url: https://bitbucket.org/genomicepidemiology/resfinder_db.git
+    revision: 2.6.0            # acquired-gene DB tag/branch/commit
+    pointfinder_url: https://bitbucket.org/genomicepidemiology/pointfinder_db.git
+    pointfinder_revision: master
+    disinfinder_url: https://bitbucket.org/genomicepidemiology/disinfinder_db.git
+    disinfinder_revision: master
+
+# Locus reconciliation and reporting.
+harmonize:
+  overlap_cutoff: 0.70
+  ignore_strand: false
+  # RGI's official Contig column is already the assembly contig in this workflow.
+  # Therefore HarmonizeAMR must NOT strip a trailing _<number> from normalized CARD rows.
+  fix_card_contig_suffix: false
+  source_priority:
+    - AMRFinderPlus
+    - CARD-RGI
+    - ResFinder
+    - ABRicate-NCBI
+    - ABRicate-CARD
+    - ABRicate-RESFINDER
+    - ABRicate-ARGANNOT
+    - ABRicate-MEGARES
+  # Variant representative selection is independent of interval-locus priority.
+  # It affects display only; all supporting variant calls remain traceable.
+  variant_source_priority:
+    - AMRFinderPlus
+    - PointFinder
+    - CARD-RGI
+  excel: true
+  excel_name: harmonize_amr_results.xlsx
+  figures: true
+  figure_format: webp-pdf       # pdf | webp-pdf | webp-pdf-png
+  show_classes_in_overview: false
+
+report:
+  title: HarmonizeAMR resistance report

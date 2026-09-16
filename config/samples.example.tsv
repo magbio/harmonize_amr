@@ -1,0 +1,5 @@
+sample	assembly	amrfinder_organism	resfinder_species
+Ecoli_01	/data/assemblies/Ecoli_01.fasta	Escherichia	Escherichia coli
+Salmonella_01	/data/assemblies/Salmonella_01.fasta	Salmonella	Salmonella
+Staph_01	/data/assemblies/Staph_01.fasta	Staphylococcus_aureus	Staphylococcus aureus
+MTB_01	/data/assemblies/MTB_01.fasta		Mycobacterium tuberculosis

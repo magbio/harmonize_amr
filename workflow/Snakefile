@@ -1,0 +1,287 @@
+"""HarmonizeAMR assembly-resistance workflow."""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import os
+import re
+import shlex
+from pathlib import Path
+from snakemake.exceptions import WorkflowError
+
+shell.executable("/bin/bash")
+
+ROOT_ENV = os.environ.get("HARMONIZE_AMR_ROOT", "").strip()
+if not ROOT_ENV:
+    raise WorkflowError(
+        "HARMONIZE_AMR_ROOT is not set. Run through bin/run_harmonize_amr, "
+        "run_harmonize_amr.py, or update_databases.sh."
+    )
+ROOT_DIR = Path(ROOT_ENV).expanduser().resolve()
+if not (ROOT_DIR / "VERSION").is_file():
+    raise WorkflowError(f"Invalid HARMONIZE_AMR_ROOT: {ROOT_DIR}")
+WORKFLOW_DIR = ROOT_DIR / "workflow"
+
+
+def wf_path(*parts):
+    return str(ROOT_DIR.joinpath(*map(str, parts)))
+
+
+def env_path(name):
+    return str(WORKFLOW_DIR / "envs" / name)
+
+
+def script_path(name):
+    return str(WORKFLOW_DIR / "scripts" / name)
+
+
+def script_digest(*names):
+    """Track Python source edits even when the rule invokes a script via shell."""
+    return tuple(hashlib.sha256(Path(script_path(name)).read_bytes()).hexdigest() for name in names)
+
+
+def rule_path(name):
+    return str(WORKFLOW_DIR / "rules" / name)
+
+
+def root_resolve(value):
+    path = Path(str(value)).expanduser()
+    return str(path.resolve() if path.is_absolute() else (ROOT_DIR / path).resolve())
+
+
+CONFIG_FILE = root_resolve(os.environ.get("HARMONIZE_AMR_CONFIG", wf_path("config", "config.yaml")))
+configfile: CONFIG_FILE
+
+WORKFLOW_VERSION = Path(wf_path("VERSION")).read_text(encoding="utf-8").strip()
+RESULTS_DIR = root_resolve(config.get("results_dir", "results")).rstrip("/")
+TMP_DIR = f"{RESULTS_DIR}/tmp"
+PREPARED_ASSEMBLY_DIR = f"{TMP_DIR}/assemblies"
+HEADER_MAP_DIR = f"{RESULTS_DIR}/logs/header_maps"
+DB_DIR = root_resolve(config.get("database_dir", f"{RESULTS_DIR}/databases")).rstrip("/")
+SAMPLES_FILE = root_resolve(config.get("samples", "config/samples.tsv"))
+EXTRA_NORMALIZED_CALLSETS = [root_resolve(x) for x in config.get("extra_normalized_callsets", []) if str(x).strip()]
+EXTRA_PROVENANCE_FILES = [root_resolve(x) for x in config.get("extra_provenance_files", []) if str(x).strip()]
+
+
+def load_samples(path):
+    path = Path(path).resolve()
+    if not path.is_file():
+        raise WorkflowError(f"Sample sheet does not exist: {path}")
+    rows = {}
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle, delimiter="\t")
+        if not reader.fieldnames or not {"sample", "assembly"} <= set(reader.fieldnames):
+            raise WorkflowError("Sample sheet must contain: sample and assembly")
+        for line_no, row in enumerate(reader, 2):
+            sample = (row.get("sample") or "").strip()
+            assembly = (row.get("assembly") or "").strip()
+            if not sample and not assembly:
+                continue
+            if not sample or not assembly:
+                raise WorkflowError(f"{path}:{line_no}: sample and assembly are required")
+            if not re.fullmatch(r"[A-Za-z0-9_.-]+", sample) or sample in {".", ".."}:
+                raise WorkflowError(f"{path}:{line_no}: invalid sample ID {sample!r}")
+            if sample in rows:
+                raise WorkflowError(f"Duplicate sample ID: {sample}")
+            assembly_path = Path(assembly).expanduser()
+            assembly_path = assembly_path.resolve() if assembly_path.is_absolute() else (path.parent / assembly_path).resolve()
+            rows[sample] = {k: (v or "").strip() for k, v in row.items()}
+            rows[sample]["assembly"] = str(assembly_path)
+    if not rows:
+        raise WorkflowError(f"No samples found in {path}")
+    return rows
+
+
+SAMPLE_META = load_samples(SAMPLES_FILE)
+SAMPLES = list(SAMPLE_META)
+for sample in SAMPLES:
+    if Path(SAMPLE_META[sample]["assembly"]).is_relative_to(Path(TMP_DIR)):
+        raise WorkflowError(f"Original assembly for {sample} is inside the managed temporary directory. Move the input outside {TMP_DIR} and update the sample sheet.")
+
+def tool_cfg(name):
+    return config.get("tools", {}).get(name, {}) or {}
+
+
+def enabled(name):
+    return bool(tool_cfg(name).get("enabled", False))
+
+
+def sample_field(sample, field, default=""):
+    return SAMPLE_META[sample].get(field, "") or default
+
+POINTFINDER_SAMPLES = [
+    sample
+    for sample in SAMPLES
+    if sample_field(
+        sample,
+        "resfinder_species",
+        tool_cfg("resfinder").get("species", "Other"),
+    ).strip().lower() != "other"
+]
+
+def assembly_for(wildcards):
+    return SAMPLE_META[wildcards.sample]["assembly"]
+
+
+def q(value):
+    return shlex.quote(str(value))
+
+
+def configured_file(value):
+    return root_resolve(value)
+
+
+AMRFINDER_ENABLED = enabled("amrfinderplus")
+RGI_ENABLED = enabled("card_rgi")
+RESFINDER_ENABLED = enabled("resfinder")
+ABRICATE_ENABLED = enabled("abricate")
+CUSTOM_BLAST_ENABLED = enabled("custom_blast")
+
+if CUSTOM_BLAST_ENABLED and not str(tool_cfg("custom_blast").get("fasta", "")).strip():
+    raise WorkflowError("tools.custom_blast.enabled is true but tools.custom_blast.fasta is empty")
+
+ABRICATE_DBS = [str(x).strip().lower() for x in tool_cfg("abricate").get("databases", []) if str(x).strip()]
+if ABRICATE_ENABLED and not ABRICATE_DBS:
+    raise WorkflowError("tools.abricate.enabled is true but no databases were configured")
+if any(not re.fullmatch(r"[A-Za-z0-9_.-]+", db) for db in ABRICATE_DBS):
+    raise WorkflowError("Invalid ABRicate database name")
+if not any((AMRFINDER_ENABLED, RGI_ENABLED, RESFINDER_ENABLED, ABRICATE_ENABLED, CUSTOM_BLAST_ENABLED)):
+    raise WorkflowError("At least one AMR caller must be enabled")
+
+# The resistance module declares the cohort callsets consumed by HarmonizeAMR.
+include: rule_path("resistance.smk")
+
+# Variant evidence is normalized separately because sequence variants use
+# structured biological identity rather than interval overlap.  Persistent
+# source callsets live under normalized/callsets/variants; only the combined
+# integrator input is temporary.
+NORMALIZED_VARIANTS = f"{TMP_DIR}/variants/combined_variants.tsv"
+NORMALIZED_VARIANT_RULES = (
+    f"{RESULTS_DIR}/normalized/variant_rules/pointfinder.tsv"
+    if RESFINDER_ENABLED
+    else f"{TMP_DIR}/variants/pointfinder_rules.tsv"
+)
+VARIANT_RULE_OUTPUTS = [NORMALIZED_VARIANT_RULES] if RESFINDER_ENABLED else []
+VARIANT_CALLSET_DIR = f"{RESULTS_DIR}/normalized/callsets/variants"
+POINTFINDER_NORMALIZED_DIR = f"{RESULTS_DIR}/normalized/pointfinder"
+POINTFINDER_NORMALIZED_FILES = (
+    expand(f"{POINTFINDER_NORMALIZED_DIR}/{{sample}}.tsv", sample=SAMPLES)
+    if RESFINDER_ENABLED else []
+)
+VARIANT_CALLSET_FILES = []
+if AMRFINDER_ENABLED:
+    VARIANT_CALLSET_FILES.append(f"{VARIANT_CALLSET_DIR}/amrfinderplus.tsv")
+if RGI_ENABLED:
+    VARIANT_CALLSET_FILES.append(f"{VARIANT_CALLSET_DIR}/card_rgi.tsv")
+if RESFINDER_ENABLED:
+    VARIANT_CALLSET_FILES.append(f"{VARIANT_CALLSET_DIR}/pointfinder.tsv")
+
+HARM_DIR = f"{RESULTS_DIR}/harmonizeamr_results"
+HARM_EVIDENCE_DIR = f"{HARM_DIR}/evidence"
+HARM_FIGURE_DIR = f"{HARM_DIR}/figures"
+HARM_CFG = config.get("harmonize", {}) or {}
+HARMONIZE_GENERATED = [
+    f"{HARM_DIR}/integrated_loci.tsv",
+    f"{HARM_DIR}/integrated_variants.tsv",
+    f"{HARM_DIR}/amr_profiles.tsv",
+    f"{HARM_EVIDENCE_DIR}/locus_evidence.tsv",
+    f"{HARM_EVIDENCE_DIR}/variant_evidence.tsv",
+    f"{HARM_EVIDENCE_DIR}/duplicated_hits.tsv",
+    f"{HARM_EVIDENCE_DIR}/database_support.tsv",
+]
+if bool(HARM_CFG.get("excel", True)):
+    HARMONIZE_GENERATED.append(f"{HARM_DIR}/{HARM_CFG.get('excel_name', 'harmonize_amr_results.xlsx')}")
+
+#region Figure Settings
+FIGURE_FORMAT = str(
+    HARM_CFG.get("figure_format", "webp-pdf")
+).strip().lower()
+
+FIGURE_EXTENSIONS = {
+    "pdf": ("pdf",),
+    "webp-pdf": ("webp", "pdf"),
+    "webp-pdf-png": ("webp", "pdf", "png"),
+}
+
+if FIGURE_FORMAT not in FIGURE_EXTENSIONS:
+    raise WorkflowError(
+        "harmonize.figure_format must be one of: "
+        "pdf, webp-pdf, webp-pdf-png"
+    )
+
+if bool(HARM_CFG.get("figures", True)):
+    for stem in (
+        "database_support_patterns",
+        "amr_profile_overview",
+    ):
+        for extension in FIGURE_EXTENSIONS[FIGURE_FORMAT]:
+            HARMONIZE_GENERATED.append(
+                f"{HARM_FIGURE_DIR}/{stem}.{extension}"
+            )
+
+    HARMONIZE_GENERATED.append(
+        f"{HARM_FIGURE_DIR}/amr_by_antibiotic_class.pdf"
+    )
+
+#endregion
+
+VERSION_MANIFEST = f"{RESULTS_DIR}/versions/software_and_databases.tsv"
+REPORT_HTML = f"{HARM_DIR}/harmonize_amr_report.html"
+FINAL_OUTPUTS = [
+    *RAW_CALLSET_FILES, *LOCUS_CALLSET_FILES, *VARIANT_CALLSET_FILES,
+    *VARIANT_RULE_OUTPUTS,
+    *HARMONIZE_GENERATED, VERSION_MANIFEST, REPORT_HTML,
+]
+
+
+def cleanup_prepared_assemblies():
+    """Remove only this cohort's known prepared FASTA files after full success.
+
+    A resumed DAG can reuse a temp file without scheduling its producer, so
+    Snakemake may not remove that file through its usual temp-output cleanup.
+    Never remove the entire tmp tree or any original input assembly.
+    """
+    directory = Path(PREPARED_ASSEMBLY_DIR)
+    if directory.resolve() != Path(RESULTS_DIR).resolve() / "tmp" / "assemblies":
+        raise WorkflowError(f"Refusing cleanup through an unexpected temporary path: {directory}")
+    originals = {Path(meta["assembly"]).resolve() for meta in SAMPLE_META.values()}
+    for sample in SAMPLES:
+        prepared = directory / f"{sample}.fasta"
+        if prepared.resolve() in originals:
+            raise WorkflowError(f"Refusing to delete an original input assembly: {prepared}")
+        prepared.unlink(missing_ok=True)
+
+
+onstart:
+    Path(TMP_DIR).mkdir(parents=True, exist_ok=True)
+
+
+onsuccess:
+    cleanup_prepared_assemblies()
+    print(f"\nHarmonizeAMR workflow {WORKFLOW_VERSION} finished successfully.\n")
+
+
+onerror:
+    print(
+        f"\nHarmonizeAMR workflow {WORKFLOW_VERSION} finished with an error. "
+        f"Temporary diagnostics were retained under {TMP_DIR}.\n"
+    )
+
+
+rule all:
+    input:
+        FINAL_OUTPUTS
+    default_target: True
+
+
+include: rule_path("common.smk")
+include: rule_path("databases.smk")
+include: rule_path("resistance_amrfinderplus.smk")
+include: rule_path("resistance_card.smk")
+include: rule_path("resistance_resfinder.smk")
+include: rule_path("resistance_abricate.smk")
+include: rule_path("custom_blast.smk")
+include: rule_path("variants.smk")
+include: rule_path("harmonize.smk")
+include: rule_path("report.smk")
