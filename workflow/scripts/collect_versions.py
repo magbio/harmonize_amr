@@ -1,106 +1,210 @@
 #!/usr/bin/env python3
-"""Collect compact software/database provenance for the final report."""
+"""Collect software and database versions in a three-column TSV table."""
+
 from __future__ import annotations
+
 import argparse
 import csv
-import hashlib
-import os
 import re
-import tempfile
 from pathlib import Path
 
 
 def harmonize_version(path: Path) -> str:
+    """Read the VERSION constant from harmonize_amr.py."""
     text = path.read_text(encoding="utf-8", errors="replace")
-    match = re.search(r'^VERSION\s*=\s*["\']([^"\']+)["\']', text, flags=re.M)
+    match = re.search(
+        r'^VERSION\s*=\s*["\']([^"\']+)["\']',
+        text,
+        flags=re.MULTILINE,
+    )
     return match.group(1) if match else "unknown"
 
 
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
+def split_version_line(line: str, fallback_component: str) -> tuple[str, str]:
+    """Split a version-file line into a component name and version."""
+    line = line.strip()
 
+    if "\t" in line:
+        component, version = line.split("\t", 1)
+        return component.strip(), version.strip()
 
-def component_version(path: Path) -> str:
-    text = path.read_text(encoding="utf-8", errors="replace")
-    matches = re.findall(
-        r'^(?:[A-Z][A-Z0-9_]*_VERSION|VERSION)\s*=\s*["\']([^"\']+)["\']',
-        text,
-        flags=re.M,
+    if ":" in line:
+        component, version = line.split(":", 1)
+        component = re.sub(
+            r"\s+version$",
+            "",
+            component.strip(),
+            flags=re.IGNORECASE,
+        )
+        return component, version.strip()
+
+    match = re.match(
+        r"^(.+?)\s+(v?\d.*)$",
+        line,
+        flags=re.IGNORECASE,
     )
-    return "; ".join(dict.fromkeys(matches)) if matches else "source checksum recorded"
+    if match:
+        return match.group(1).strip(), match.group(2).strip()
+
+    return fallback_component, line
+
+
+def component_type(component: str) -> str:
+    """Return whether a component is software or a database."""
+    name = component.casefold()
+
+    database_names = {
+        "card",
+        "resfinder_db",
+        "pointfinder_db",
+        "disinfinder_db",
+        "custom_blast",
+    }
+
+    if (
+        name in database_names
+        or name.startswith("abricate-")
+        or name.endswith("_db")
+        or " database" in name
+        or " db" in name
+    ):
+        return "database"
+
+    return "software"
+
+
+def collect_text_versions(path: Path) -> list[tuple[str, str, str]]:
+    """Read versions from a regular text version file."""
+    lines = [
+        line.strip()
+        for line in path.read_text(
+            encoding="utf-8",
+            errors="replace",
+        ).splitlines()
+        if line.strip()
+    ]
+
+    if not lines:
+        return []
+
+    fallback_component = (
+        path.parent.name
+        if path.name == "version.txt"
+        else path.stem.removesuffix("_version")
+    )
+
+    # The custom BLAST file contains database and software details together.
+    # Keep it as one database-version entry.
+    if path.name == "custom_blast_version.txt":
+        return [
+            (
+                "database",
+                fallback_component,
+                "; ".join(lines),
+            )
+        ]
+
+    rows = []
+
+    for line in lines:
+        component, version = split_version_line(
+            line,
+            fallback_component,
+        )
+
+        rows.append(
+            (
+                component_type(component),
+                component,
+                version,
+            )
+        )
+
+    return rows
+
+
+def collect_abricate_databases(
+    path: Path,
+) -> list[tuple[str, str, str]]:
+    """Read database versions from an ABRicate manifest."""
+    rows = []
+
+    with path.open(
+        "r",
+        encoding="utf-8-sig",
+        newline="",
+    ) as handle:
+        reader = csv.DictReader(handle, delimiter="\t")
+
+        for record in reader:
+            database = (
+                record.get("DATABASE")
+                or record.get("database")
+                or ""
+            ).strip()
+
+            version = (
+                record.get("DATE")
+                or record.get("date")
+                or "installed"
+            ).strip()
+
+            if database:
+                rows.append(
+                    (
+                        "database",
+                        f"ABRicate-{database.upper()}",
+                        version,
+                    )
+                )
+
+    return rows
 
 
 def main() -> int:
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--output", required=True)
-    p.add_argument("--workflow-version", required=True)
-    p.add_argument("--harmonize-script", required=True)
-    p.add_argument("--software", action="append", default=[], metavar="NAME=PATH")
-    p.add_argument("inputs", nargs="*")
-    args = p.parse_args()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", required=True)
+    parser.add_argument("--workflow-version", required=True)
+    parser.add_argument("--harmonize-script", required=True)
+    parser.add_argument("inputs", nargs="*")
+    args = parser.parse_args()
 
     rows = [
-        ("workflow", "HarmonizeAMR Snakemake workflow", args.workflow_version, "VERSION", ""),
         (
-            "software", "HarmonizeAMR", harmonize_version(Path(args.harmonize_script)),
-            args.harmonize_script, sha256_file(Path(args.harmonize_script)),
+            "software",
+            "HarmonizeAMR workflow",
+            args.workflow_version,
+        ),
+        (
+            "software",
+            "HarmonizeAMR",
+            harmonize_version(Path(args.harmonize_script)),
         ),
     ]
-    for spec in args.software:
-        if "=" not in spec:
-            raise SystemExit(f"--software expects NAME=PATH, found {spec!r}")
-        component, raw_path = spec.split("=", 1)
-        path = Path(raw_path)
-        if not component.strip() or not path.is_file():
-            raise SystemExit(f"invalid --software entry: {spec!r}")
-        rows.append((
-            "software", component.strip(), component_version(path),
-            str(path), sha256_file(path),
-        ))
-    for name in args.inputs:
-        path = Path(name)
+
+    for filename in args.inputs:
+        path = Path(filename)
+
         if not path.is_file():
             continue
-        text = path.read_text(encoding="utf-8", errors="replace").strip()
-        if not text:
-            continue
-        if path.name == "abricate_manifest.tsv":
-            with path.open("r", encoding="utf-8-sig", newline="") as handle:
-                reader = csv.DictReader(handle, delimiter="\t")
-                for record in reader:
-                    database = (record.get("DATABASE") or record.get("database") or "").strip()
-                    if not database:
-                        continue
-                    date = (record.get("DATE") or record.get("date") or "").strip()
-                    seqs = (record.get("SEQUENCES") or record.get("sequences") or "").strip()
-                    value = "; ".join(x for x in [date, f"{seqs} sequences" if seqs else ""] if x)
-                    rows.append((
-                        "database", f"ABRicate-{database.upper()}", value or "installed",
-                        str(path), sha256_file(path),
-                    ))
-        else:
-            label = path.parent.name if path.name == "version.txt" else path.stem
-            compact = "; ".join(line.strip() for line in text.splitlines() if line.strip())
-            rows.append((
-                "software_or_database", label, compact, str(path), sha256_file(path),
-            ))
 
-    out = Path(args.output)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(
-        "w", encoding="utf-8", newline="", dir=out.parent, delete=False
+        if path.name == "abricate_manifest.tsv":
+            rows.extend(collect_abricate_databases(path))
+        else:
+            rows.extend(collect_text_versions(path))
+
+    output = Path(args.output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+
+    with output.open(
+        "w",
+        encoding="utf-8",
+        newline="",
     ) as handle:
-        temporary = Path(handle.name)
         writer = csv.writer(handle, delimiter="\t")
-        writer.writerow([
-            "type", "component", "version_or_database", "provenance_file", "sha256",
-        ])
+        writer.writerow(["type", "component", "version"])
         writer.writerows(rows)
-    os.replace(temporary, out)
+
     return 0
 
 

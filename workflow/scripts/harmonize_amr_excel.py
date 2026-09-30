@@ -830,6 +830,109 @@ def table_worksheet(
 
 
 # =============================================================================
+# BUILD THE TABULAR DATA BEHIND THE AMR PROFILE OVERVIEW
+# =============================================================================
+def summary_worksheet(
+    row_entries: Sequence[Mapping[str, object]],
+    profiles: Sequence[Mapping[str, object]],
+    sources: Sequence[str],
+) -> ExcelWorksheet:
+    """Build the determinant-level table represented in amr_profile_overview.
+
+    The worksheet reuses the already prepared presentation data used by the
+    AMR-profile figure. It therefore does not recalculate or reinterpret the
+    biological integration.
+    """
+
+    determinant_rows = [
+        row for row in row_entries
+        if row.get("kind") == "determinant"
+    ]
+
+    fixed_fields = [
+        "antibiotic_class",
+        "determinant",
+        "positive_samples",
+        "integrated_determinants",
+    ]
+    source_fields = [f"source_support_{index}" for index in range(len(sources))]
+    profile_fields = [f"profile_{index}" for index in range(len(profiles))]
+    fields = [*fixed_fields, *source_fields, *profile_fields]
+
+    header_overrides = {
+        "antibiotic_class": "Antibiotic class",
+        "determinant": "Determinant",
+        "positive_samples": "Positive samples (n)",
+        "integrated_determinants": "Integrated determinants",
+    }
+    header_overrides.update({
+        field: f"{source} support"
+        for field, source in zip(source_fields, sources)
+    })
+    header_overrides.update({
+        field: f"{profile.get('profile_id', '')} (n={int(profile.get('sample_count', 0))})"
+        for field, profile in zip(profile_fields, profiles)
+    })
+
+    records: List[Dict[str, object]] = []
+    for determinant_index, row in enumerate(determinant_rows):
+        integrated_count = int(row.get("locus_count", 0))
+        record: Dict[str, object] = {
+            "antibiotic_class": str(row.get("class", "")),
+            "determinant": str(row.get("determinant", "")),
+            "positive_samples": len(row.get("samples", ())),
+            "integrated_determinants": integrated_count,
+        }
+
+        source_counts = row.get("source_counts", {})
+        for field, source in zip(source_fields, sources):
+            count = int(source_counts.get(source, 0))
+            record[field] = count / integrated_count if integrated_count else 0.0
+
+        for field, profile in zip(profile_fields, profiles):
+            vector = profile.get("vector", ())
+            record[field] = (
+                int(vector[determinant_index])
+                if determinant_index < len(vector)
+                else 0
+            )
+
+        records.append(record)
+
+    styles: Dict[str, int] = {
+        "antibiotic_class": 16,
+        "determinant": 16,
+        "positive_samples": 12,
+        "integrated_determinants": 12,
+        **{field: 10 for field in source_fields},
+        **{field: 12 for field in profile_fields},
+    }
+
+    sheet = table_worksheet(
+        "Summary",
+        "AMR profile overview data",
+        "Tabular values represented in amr_profile_overview; profile headers include sample counts.",
+        fields,
+        records,
+        styles,
+        freeze_columns=2,
+        tab_color="6A8FA9",
+        header_overrides=header_overrides,
+    )
+
+    sheet.column_widths[1] = 42
+    sheet.column_widths[2] = 30
+    sheet.column_widths[3] = 18
+    sheet.column_widths[4] = 21
+    for index in range(5, 5 + len(source_fields)):
+        sheet.column_widths[index] = 17
+    for index in range(5 + len(source_fields), len(fields) + 1):
+        sheet.column_widths[index] = 12
+
+    return sheet
+
+
+# =============================================================================
 # BUILD A SIMPLE TWO-COLUMN LANDING PAGE FOR THE RESULTS WORKBOOK
 # =============================================================================
 # Purpose:
@@ -887,6 +990,7 @@ def overview_worksheet(summary: Mapping[str, object]) -> ExcelWorksheet:
         ["Sources", source_text],
         ["", ""],
         ["Workbook guide", ""],
+        ["Summary", "Determinant-level cohort summary underlying the AMR profile overview figure."],
         ["Integrated Loci", "Nonredundant interval determinants reconciled by overlap and complete linkage."],
         ["Integrated Variants", "Harmonized resistance-associated sequence variants and phenotype/context."],
         ["Locus Evidence", "Caller-specific interval evidence and provenance for integrated loci."],
@@ -896,12 +1000,13 @@ def overview_worksheet(summary: Mapping[str, object]) -> ExcelWorksheet:
     ]
 
     links = [
-        ExcelHyperlink("A16", "'Integrated Loci'!A1", "Integrated Loci"),
-        ExcelHyperlink("A17", "'Integrated Variants'!A1", "Integrated Variants"),
-        ExcelHyperlink("A18", "'Locus Evidence'!A1", "Locus Evidence"),
-        ExcelHyperlink("A19", "'Variant Evidence'!A1", "Variant Evidence"),
-        ExcelHyperlink("A20", "'DB Support'!A1", "DB Support"),
-        ExcelHyperlink("A21", "'Duplicated Hits'!A1", "Duplicated Hits"),
+        ExcelHyperlink("A16", "'Summary'!A1", "Summary"),
+        ExcelHyperlink("A17", "'Integrated Loci'!A1", "Integrated Loci"),
+        ExcelHyperlink("A18", "'Integrated Variants'!A1", "Integrated Variants"),
+        ExcelHyperlink("A19", "'Locus Evidence'!A1", "Locus Evidence"),
+        ExcelHyperlink("A20", "'Variant Evidence'!A1", "Variant Evidence"),
+        ExcelHyperlink("A21", "'DB Support'!A1", "DB Support"),
+        ExcelHyperlink("A22", "'Duplicated Hits'!A1", "Duplicated Hits"),
     ]
 
     cell_styles: Dict[Tuple[int, int], int] = {
@@ -919,8 +1024,8 @@ def overview_worksheet(summary: Mapping[str, object]) -> ExcelWorksheet:
         (13, 1): 14,
         (13, 2): 16,
         # Workbook navigation.
-        **{(row, 1): 8 for row in range(16, 22)},
-        **{(row, 2): 16 for row in range(16, 22)},
+        **{(row, 1): 8 for row in range(16, 23)},
+        **{(row, 2): 16 for row in range(16, 23)},
     }
 
     return ExcelWorksheet(
@@ -940,7 +1045,7 @@ def overview_worksheet(summary: Mapping[str, object]) -> ExcelWorksheet:
             12: 25,
             13: 34,
             15: 25,
-            **{row: 16 for row in range(16, 22)},
+            **{row: 16 for row in range(16, 23)},
         },
         tab_color="4A4034",
     )
@@ -1133,6 +1238,9 @@ def write_integration_workbook(
     locus_database_sources: Sequence[str],
     variant_database_sources: Sequence[str],
     summary: Mapping[str, object],
+    figure_row_entries: Sequence[Mapping[str, object]],
+    profiles: Sequence[Mapping[str, object]],
+    profile_sources: Sequence[str],
     force: bool,
 ) -> None:
     """Create the report workbook with separate integrated loci and variants."""
@@ -1170,6 +1278,7 @@ def write_integration_workbook(
     duplicate_numeric_styles = {"start": 12, "end": 12, "input_line": 12}
     sheets = [
         overview_worksheet(summary),
+        summary_worksheet(figure_row_entries, profiles, profile_sources),
         table_worksheet(
             "Integrated Loci", "Integrated AMR loci",
             "Interval-based gene/determinant results. One row represents one nonredundant genomic locus.",

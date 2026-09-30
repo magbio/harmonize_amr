@@ -617,7 +617,7 @@ def plot_amr_profile_overview(
         "harmonize_amr_profile_database_support",
         ["#FFFFFF", "#D9CABB", "#8B7965", "#4A4034"],
     )
-    database_mesh = source_ax.pcolormesh(
+    source_ax.pcolormesh(
         np.arange(len(sources) + 1),
         row_edges,
         np.ma.masked_invalid(source_support),
@@ -633,16 +633,20 @@ def plot_amr_profile_overview(
     source_ax.tick_params(axis="y", left=False, labelleft=False)
     source_ax.tick_params(axis="x", length=0)
     source_ax.set_title("Database support", fontweight="bold", fontsize=11)
-    database_colorbar_axis = source_ax.inset_axes([0.0, -0.175, 1.0, 0.018])
-    database_colorbar = fig.colorbar(
-        database_mesh,
-        cax=database_colorbar_axis,
-        orientation="horizontal",
+    # Explain the continuous shading without adding another bar beneath the
+    # heatmap.  The short note keeps the overview visually compact while still
+    # making the light-to-dark encoding explicit.
+    source_ax.text(
+        0.5,
+        -0.175,
+        "Darker shading = greater share of loci supported",
+        transform=source_ax.transAxes,
+        ha="center",
+        va="top",
+        fontsize=7.0,
+        color="#4A4034",
+        clip_on=False,
     )
-    database_colorbar.set_ticks([0, 0.5, 1])
-    database_colorbar.set_ticklabels(["None", "Some loci", "All loci"])
-    database_colorbar.ax.tick_params(labelsize=6.8, length=0)
-    database_colorbar.set_label("Share of loci supported", fontsize=8)
 
     presence_cmap = ListedColormap(["#FFFFFF", "#E97718"])
     presence_norm = BoundaryNorm([-0.5, 0.5, 1.5], presence_cmap.N)

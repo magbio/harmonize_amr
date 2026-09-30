@@ -1,7 +1,9 @@
 AMRFINDER_DB_ROOT = f"{DB_DIR}/amrfinderplus"
 CARD_DB_ROOT = f"{DB_DIR}/card_rgi"
 RESFINDER_DB_ROOT = f"{DB_DIR}/resfinder_db"
-CUSTOM_BLAST_DB_ROOT = f"{DB_DIR}/custom_blast"
+CUSTOM_BLAST_DB_ROOT = str(tool_cfg("custom_blast").get(
+    "database_dir", f"{RESULTS_DIR}/databases/custom_blast"
+))
 ABRICATE_DB_ROOT = f"{DB_DIR}/abricate"
 ABRICATE_STATUS_DIR = f"{DB_DIR}/.abricate_status"
 
@@ -118,19 +120,8 @@ rule setup_resfinder_component:
         revision=lambda wc: RESFINDER_DATABASES[wc.component]["revision"],
     wildcard_constraints:
         component="|".join(RESFINDER_COMPONENTS),
-    shell:
-        r"""
-        mkdir -p "$(dirname {output.db:q})" "$(dirname {output.version:q})" "$(dirname {log:q})"
-        if [ -d {output.db:q}/.git ]; then
-            git -C {output.db:q} fetch --tags --prune > {log:q} 2>&1
-        else
-            git clone {params.url:q} {output.db:q} > {log:q} 2>&1
-        fi
-        git -C {output.db:q} checkout --force {params.revision:q} >> {log:q} 2>&1
-        git -C {output.db:q} reset --hard origin/{params.revision:q} >> {log:q} 2>&1 || true
-        (cd {output.db:q} && python INSTALL.py) >> {log:q} 2>&1
-        printf '%s\t%s\n' {wildcards.component:q} "$(git -C {output.db:q} rev-parse HEAD)" > {output.version:q}
-        """
+    script:
+        script_path("setup_resfinder_component.py")
 
 
 rule setup_resfinder_db:
@@ -214,7 +205,7 @@ rule custom_blast_db:
         fasta=lambda wc: configured_file(tool_cfg("custom_blast").get("fasta", "")),
     output:
         ready=f"{CUSTOM_BLAST_DB_ROOT}/.ready",
-        version=f"{DB_DIR}/custom_blast_version.txt",
+        version=f"{CUSTOM_BLAST_DB_ROOT}/custom_blast_version.txt",
     conda:
         env_path("blast.yaml")
     log:

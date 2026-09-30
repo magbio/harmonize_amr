@@ -104,6 +104,10 @@ from workflow_runtime import atomic_text, run_lock, write_metadata
 # =============================================================================
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW_DIR = PROJECT_ROOT / "workflow"
+# Keep the default database tree with the installation rather than with an
+# individual result directory.  This is the Python equivalent of
+# ``$BIN_DIR/../resources/databases`` used by the database updater.
+DEFAULT_DATABASE_DIR = PROJECT_ROOT / "resources" / "databases"
 
 WRAPPER_VERSION = (
     (PROJECT_ROOT / "VERSION").read_text(encoding="utf-8").strip()
@@ -986,14 +990,10 @@ def build_config(
 
     thread_map = caller_thread_defaults(args.threads)
 
-    # If --database-dir is supplied, use that tree exactly. Otherwise databases
-    # live inside the run output directory. The launcher reports status for the
-    # selected tree but does not reject it because of previous update warnings.
-    database_dir = (
-        path_abs(args.database_dir)
-        if args.database_dir
-        else output_dir / "databases"
-    )
+    # argparse supplies the installation-wide default when --database-dir is
+    # omitted.  Resolve explicit relative paths against the caller's working
+    # directory in the same way as the other path-valued command-line options.
+    database_dir = path_abs(args.database_dir)
 
     return {
         "samples": str(samples_file),
@@ -1046,6 +1046,10 @@ def build_config(
                 "enabled": "custom_blast" in tools,
                 "threads": thread_map["custom_blast"],
                 "fasta": str(path_abs(args.custom_db)) if args.custom_db else "",
+                # Unlike the downloaded caller databases, this index is built
+                # from run-specific user input and must not be shared between
+                # otherwise independent launches.
+                "database_dir": str(output_dir / "databases" / "custom_blast"),
                 "label": custom_label,
                 "database_version": args.custom_db_version,
                 "min_identity": args.custom_db_min_identity,
@@ -1282,10 +1286,13 @@ def make_parser(show_all: bool = False) -> argparse.ArgumentParser:
     main.add_argument(
         "--database-dir",
         "--db",
-        default="",
+        default=str(DEFAULT_DATABASE_DIR),
         required=False,
         metavar="DIR",
-        help="Database tree; default is OUTPUT/databases",
+        help=(
+            f"Shared caller database tree; default is {DEFAULT_DATABASE_DIR}. "
+            "Custom BLAST indexes stay in each results directory"
+        ),
     )
 
     # -------------------------------------------------------------------------

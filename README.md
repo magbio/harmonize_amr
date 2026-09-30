@@ -1,6 +1,6 @@
 # HarmonizeAMR
 
-**HarmonizeAMR** integrates antimicrobial resistance (AMR) results from multiple detection tools into a unified and interpretable representation.
+**HarmonizeAMR** (we call it also AMRmony) integrates antimicrobial resistance (AMR) results from multiple detection tools into a unified and interpretable representation.
 
 AMR tools often describe the same biological finding in different ways. Gene names, resistance classes, genomic coordinates, and mutation descriptions may differ between databases and prediction methods. This can make direct comparison difficult and may lead to repeated reporting of the same underlying resistance determinant.
 

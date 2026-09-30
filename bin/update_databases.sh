@@ -91,7 +91,7 @@ UPDATE_COMPLETED=0
 while (( $# )); do
     case $1 in
         --database-dir)
-            (( $# >= 2 )) || {
+            (( $# >= 2 )) && [[ $2 != -* ]] || {
                 error "--database-dir requires a directory."
                 exit 2
             }
@@ -103,7 +103,7 @@ while (( $# )); do
             shift
             ;;
         --conda-prefix)
-            (( $# >= 2 )) || {
+            (( $# >= 2 )) && [[ $2 != -* ]] || {
                 error "--conda-prefix requires a directory."
                 exit 2
             }

@@ -1614,6 +1614,9 @@ def run_integration(
                 locus_sources,
                 variant_sources,
                 summary,
+                figure_data.row_entries,
+                figure_data.profiles,
+                all_sources,
                 config.force,
             )
         except Exception as exc:
