@@ -1,4 +1,4 @@
-# HarmonizeAMR
+[<img src="logo/logo.png" width="1000"></p>](https://www.fli.de/en/institutes/institute-of-bacterial-infections-and-zoonoses-ibiz/labsworking-groups/working-group-clostridia/) 
 
 **HarmonizeAMR** (we call it also AMRmony) integrates antimicrobial resistance (AMR) results from multiple detection tools into a unified and interpretable representation.
 

@@ -65,7 +65,7 @@ rule run_resfinder:
     shell:
         r"""
         mkdir -p {params.outdir:q} "$(dirname {log:q})"
-        python -m resfinder -ifa {input.assembly:q} --outputPath {params.outdir:q} \
+        python -m resfinder -ifa {input.assembly:q} --outputPath {params.outdir:q} -j {output.json:q} \
             -db_res {params.res:q} -db_disinf {params.disinf:q} -db_point {params.point:q} \
             {params.species} {params.args} {params.point_mode} --acquired > {log:q} 2>&1
 
