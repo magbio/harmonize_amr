@@ -128,6 +128,10 @@ The [user manual](https://magbio.github.io/harmonize_amr/) is also available as 
 - [Output files](docs/guide/outputs.md) and [description of every table column](docs/guide/interpretation.md#field-dictionary)
 - [Similar tools](docs/getting-started/related-tools.md)
 
+## Project history
+
+Version 1.0.0 was originally developed on [GitLab](https://gitlab.com/FLI_Bioinfo/harmonize_amr). The whole project has since moved to [GitHub](https://github.com/magbio/harmonize_amr).
+
 ## Contributing
 
 Contributions and discussions follow the [code of conduct](CODE_OF_CONDUCT.md). See [TESTING.md](TESTING.md) for running the tests.
