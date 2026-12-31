@@ -13,6 +13,9 @@
 # and draw it without --interactive-js (rules without connections would not be selectable):
 #   snakemake ... --rulegraph dot -- setup_amrfinderplus_db init_card_rgi setup_resfinder_db abricate_manifest > databases.dot
 #   snakevision -s all -y minimal_width=850 -o harmonizeamr-databases-dag.svg databases.dot
+#
+# SnakeVision leaves the background transparent. Add a white one, so that the labels stay readable on dark pages:
+#   sed -i 's|<defs />|<defs /><rect x="25" y="5" width="100%" height="100%" fill="#ffffff" />|' harmonizeamr-*-dag.svg
 
 prepare_assembly: Standardizes the FASTA identifiers of one assembly without changing its coordinates, and saves the original headers.
 setup_amrfinderplus_db: Downloads the AMRFinderPlus database when updating is enabled, checks it, and records its version.

@@ -7,7 +7,6 @@ import subprocess
 import sys
 import tempfile
 import unittest
-import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "workflow/scripts"
@@ -45,12 +44,23 @@ class RuntimeTests(unittest.TestCase):
         first.mkdir(); second.mkdir()
         with run_lock(first), run_lock(second):
             self.assertFalse((self.base / "databases/.update.lock").exists())
-        # Neither entry point acquires the database lock used by old packages.
+        # Neither entry point uses the legacy persistent database lock file.
         updater = (ROOT / "bin/update_databases.sh").read_text()
         launcher = (SCRIPTS / "run_harmonize_amr.py").read_text()
-        self.assertNotIn("flock", updater)
         self.assertNotIn(".update.lock", updater)
         self.assertNotIn("database_lock(", launcher)
+
+    def test_database_updater_rejects_an_option_as_a_directory_value(self):
+        updater = ROOT / "bin/update_databases.sh"
+        for option in ("--database-dir", "--conda-prefix"):
+            with self.subTest(option=option):
+                result = subprocess.run(
+                    ["bash", str(updater), option, "--force"],
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(f"{option} requires a directory", result.stderr)
 
     def test_prepare_rejects_input_overwrite_and_bad_fasta(self):
         fasta = self.base / "input.fasta"
@@ -88,6 +98,36 @@ class RuntimeTests(unittest.TestCase):
         self.assertIn("--directory", command)
         self.assertIn("--rerun-incomplete", command)
         self.assertFalse((out / "tmp/assemblies").exists())
+
+    def test_launcher_uses_installation_database_tree_by_default(self):
+        fasta = self.base / "input.fasta"
+        fasta.write_text(">ctg\nACGT\n")
+        out = self.base / "run"
+
+        self.launch([
+            "-i", str(fasta), "-o", str(out), "--tools", "amrfinderplus",
+            "--config-only",
+        ])
+
+        config = (out / "workflow_config/config.yaml").read_text(encoding="utf-8")
+        self.assertIn(
+            f"database_dir: {ROOT / 'resources/databases'}\n",
+            config,
+        )
+
+    def test_launcher_honors_explicit_database_tree(self):
+        fasta = self.base / "input.fasta"
+        fasta.write_text(">ctg\nACGT\n")
+        out = self.base / "run"
+        database_dir = self.base / "shared databases"
+
+        self.launch([
+            "-i", str(fasta), "-o", str(out), "--tools", "amrfinderplus",
+            "--database-dir", str(database_dir), "--config-only",
+        ])
+
+        config = (out / "workflow_config/config.yaml").read_text(encoding="utf-8")
+        self.assertIn(f"database_dir: {database_dir}\n", config)
 
     def test_custom_blast_reverse_subject_strand(self):
         raw = self.base / "blast.tsv"
@@ -220,9 +260,10 @@ print('ctg\\tgeneX\\t1\\t30\\t1\\t30\\t100\\t30\\t30\\t1e-25\\t100\\tgeneX')
         self.assertEqual(validation.returncode, 0, validation.stderr + errors)
         self.assertFalse(list((out / "tmp").rglob("*.fasta")))
         with (out / "versions/software_and_databases.tsv").open() as handle:
-            components = {r["component"] for r in csv.DictReader(handle, delimiter="\t")}
-        self.assertIn("workflow_definition", components)
-        self.assertIn("module_harmonize_variants", components)
+            versions = {r["component"]: r["version"] for r in csv.DictReader(handle, delimiter="\t")}
+        self.assertEqual(versions["HarmonizeAMR workflow"], (ROOT / "VERSION").read_text().strip())
+        self.assertRegex(versions["HarmonizeAMR"], r"^\d+\.\d+")
+        self.assertIn("custom_blast", versions)
 
 
 if __name__ == "__main__":

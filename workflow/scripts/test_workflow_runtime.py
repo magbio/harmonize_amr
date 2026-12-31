@@ -55,7 +55,7 @@ class RuntimeTests(unittest.TestCase):
         for option in ("--database-dir", "--conda-prefix"):
             with self.subTest(option=option):
                 result = subprocess.run(
-                    [str(updater), option, "--force"],
+                    ["bash", str(updater), option, "--force"],
                     capture_output=True,
                     text=True,
                 )
@@ -260,9 +260,10 @@ print('ctg\\tgeneX\\t1\\t30\\t1\\t30\\t100\\t30\\t30\\t1e-25\\t100\\tgeneX')
         self.assertEqual(validation.returncode, 0, validation.stderr + errors)
         self.assertFalse(list((out / "tmp").rglob("*.fasta")))
         with (out / "versions/software_and_databases.tsv").open() as handle:
-            components = {r["component"] for r in csv.DictReader(handle, delimiter="\t")}
-        self.assertIn("workflow_definition", components)
-        self.assertIn("module_harmonize_variants", components)
+            versions = {r["component"]: r["version"] for r in csv.DictReader(handle, delimiter="\t")}
+        self.assertEqual(versions["HarmonizeAMR workflow"], (ROOT / "VERSION").read_text().strip())
+        self.assertRegex(versions["HarmonizeAMR"], r"^\d+\.\d+")
+        self.assertIn("custom_blast", versions)
 
 
 if __name__ == "__main__":

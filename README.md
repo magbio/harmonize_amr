@@ -1,5 +1,5 @@
-<a href="logo/logo.png" target="_blank">
-  <img src="logo/logo.png" width="1000" alt="logo">
+<a href="logo/harmonizeamr_logo_readme.svg" target="_blank">
+  <img src="logo/harmonizeamr_logo_readme.svg" width="1000" alt="HarmonizeAMR">
 </a>
 
 [![stablity](https://img.shields.io/badge/Stability-stable-brightgreen.svg?style=flat-square)](https://gitlab.com/FLI_Bioinfo/harmonize_amr/-/releases) 

@@ -18,6 +18,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The README links to the user manual and shows the workflow map.
 
+### Fixed
+
+- Three outdated tests that failed with the released scripts.
+- The README logo and rule graph are readable on dark backgrounds.
+
 ## [1.0.0] - 2026-10-19
 
 First release.

@@ -14,13 +14,6 @@ python -B -m unittest discover -s workflow/tests -v
 | `test_variant_normalization.py` | Converting mutations and PointFinder rules to the shared record format. |
 | `test_workflow_runtime.py` | A complete Snakemake run with a stand-in BLAST tool, including failure, resume and cleanup. |
 
-## Known failures in 1.0.0
-
-Three tests in `test_workflow_runtime.py` fail because they expect behavior that the released scripts do not have:
-
-- `test_separate_result_directories_can_share_database` expects no lock in `update_databases.sh`, but the script locks the database folder during an update.
-- `test_real_dag_failure_resume_cleanup_and_validation` and `test_real_dag_resume_recreates_missing_prepared_fasta` expect a `workflow_definition` entry in the version table, which no script writes.
-
 ## Check a completed run
 
 `validate_workflow.py` checks the normalized tables of an existing results directory without running the AMR detection tools again:
