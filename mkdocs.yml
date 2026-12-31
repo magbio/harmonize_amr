@@ -1,0 +1,107 @@
+site_name: HarmonizeAMR
+site_description: Integrate AMR predictions from several tools into traceable genomic loci and sequence variants.
+site_url: https://magbio.github.io/harmonize_amr/
+repo_url: https://github.com/magbio/harmonize_amr
+repo_name: magbio/harmonize_amr
+edit_uri: edit/main/docs/
+use_directory_urls: false
+# Port 8000 is the MkDocs default, used by the Clostyper preview
+dev_addr: 127.0.0.1:8001
+
+# The header, colors and PDF manual follow the Clostyper documentation
+theme:
+  name: material
+  custom_dir: docs/overrides
+  font: false
+  logo: assets/harmonizeamr-logo.svg
+  favicon: assets/harmonizeamr-icon.svg
+  palette:
+    - media: "(prefers-color-scheme)"
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-auto
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to automatic mode
+  icon:
+    repo: fontawesome/brands/github
+  features:
+    - content.action.edit
+    - content.code.copy
+    - navigation.expand
+    - navigation.footer
+    - navigation.top
+    - search.highlight
+    - search.suggest
+    - toc.follow
+
+plugins:
+  - search
+  - offline
+
+hooks:
+  - docs/overrides/build_manual.py
+
+extra:
+  homepage: index.html
+  manual_versions: []
+  polyfills:
+    - assets/iframe-worker-1.0.4.js
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      title: Table of contents
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+extra_css:
+  - stylesheets/harmonizeamr.css
+
+validation:
+  nav:
+    omitted_files: warn
+    not_found: warn
+  links:
+    not_found: warn
+    anchors: warn
+
+# The wiki banner is not part of the manual
+exclude_docs: |
+  /overrides/
+  /images/harmonizeamr_wiki_banner.png
+
+nav:
+  - About HarmonizeAMR:
+      - Overview: index.md
+      - Software architecture: getting-started/overview.md
+      - Similar tools: getting-started/related-tools.md
+  - Getting started:
+      - Installation: getting-started/installation.md
+      - Database setup: getting-started/databases.md
+      - Quick start: getting-started/quick-start.md
+      - Inputs and species: getting-started/inputs.md
+      - AMR detection tools: getting-started/callers.md
+      - Tutorials: getting-started/tutorials.md
+  - Methods and results:
+      - Integration methods: guide/methods.md
+      - Output files: guide/outputs.md
+      - Data interpretation: guide/interpretation.md

@@ -1,0 +1,13 @@
+# Display settings for the Snakemake workflow catalog: https://snakemake.github.io/snakemake-workflow-catalog
+usage:
+  mandatory-flags:
+    desc: >-
+      HarmonizeAMR is normally started with run_harmonize_amr, which writes the sample table and configuration.
+      To call Snakemake directly, clone the repository, set the environment variable HARMONIZE_AMR_ROOT to its path,
+      and set HARMONIZE_AMR_CONFIG if your configuration file is not config/config.yaml.
+    flags:
+  software-stack-deployment:
+    conda: true # works with '--sdm conda'
+    apptainer: false
+    apptainer+conda: false
+    report: false # the workflow creates its own HTML report

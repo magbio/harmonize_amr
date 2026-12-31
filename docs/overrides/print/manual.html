@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>HarmonizeAMR User Manual {{ config.extra.manual_version }}</title>
+  <link rel="stylesheet" href="stylesheets/manual-print.css">
+  <script defer src="assets/manual-print.js"></script>
+</head>
+<body data-site-url="{{ config.site_url | e }}">
+  {% macro contents(items) %}
+    <ul>
+      {% for item in items %}
+        {% if item.is_section %}
+          <li>{{ item.title | e }}{{ contents(item.children) }}</li>
+        {% elif item.is_page %}
+          <li><a href="#chapter-{{ nav.pages.index(item) + 1 }}">{{ item.title | e }}</a></li>
+        {% endif %}
+      {% endfor %}
+    </ul>
+  {% endmacro %}
+  {% macro chapters(items) %}
+    {% for item in items %}
+      {% if item.is_section %}
+        <div class="chapter-group">
+          <h2>{{ item.title | e }}</h2>
+          {{ chapters(item.children) }}
+        </div>
+      {% elif item.is_page %}
+        <article class="chapter" id="chapter-{{ nav.pages.index(item) + 1 }}" data-page-url="{{ item.url | e }}">
+          {{ item.content | safe }}
+        </article>
+      {% endif %}
+    {% endfor %}
+  {% endmacro %}
+  <header class="cover">
+    <div class="cover-masthead">
+      <img src="assets/harmonizeamr-logo.svg" width="1784" height="428" alt="HarmonizeAMR">
+      <p>Release {{ config.extra.manual_version }}</p>
+    </div>
+    <h1>HarmonizeAMR User Manual</h1>
+    <p>Integrate AMR predictions from several tools into traceable genomic loci and sequence variants.</p>
+    <p class="cover-link"><a href="{{ config.site_url | e }}">Read the manual online</a></p>
+  </header>
+  <nav class="contents" aria-label="Table of contents">
+    <h2>Table of contents</h2>
+    {{ contents(nav.items) }}
+  </nav>
+  <main>
+    {% for section in nav.items %}
+      {% if section.is_section %}
+        <section class="part">
+          <h1>{{ section.title | e }}</h1>
+          {{ chapters(section.children) }}
+        </section>
+      {% elif section.is_page %}
+        {{ chapters([section]) }}
+      {% endif %}
+    {% endfor %}
+  </main>
+</body>
+</html>

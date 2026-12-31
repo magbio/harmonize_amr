@@ -1,0 +1,47 @@
+# Rule descriptions shown in the interactive SnakeVision graphs.
+#
+# From the repository root, with run/ a completed results directory:
+#
+#   export HARMONIZE_AMR_ROOT=$PWD HARMONIZE_AMR_CONFIG=run/workflow_config/config.yaml
+#   snakemake -s workflow/Snakefile -d /tmp/rulegraph --cores 1 --forceall --rulegraph dot > docs/assets/figures/workflow.dot
+#   cd docs/assets/figures
+#   snakevision -s all -o harmonizeamr-workflow-dag.svg workflow.dot
+#   snakevision -s all --interactive-js --rule-metadata-yaml harmonizeamr-rules.yaml \
+#     -o harmonizeamr-workflow-dag-interactive.svg workflow.dot
+#
+# For the database graph, add the targets of bin/update_databases.sh to the snakemake command,
+# and draw it without --interactive-js (rules without connections would not be selectable):
+#   snakemake ... --rulegraph dot -- setup_amrfinderplus_db init_card_rgi setup_resfinder_db abricate_manifest > databases.dot
+#   snakevision -s all -y minimal_width=850 -o harmonizeamr-databases-dag.svg databases.dot
+
+prepare_assembly: Standardizes the FASTA identifiers of one assembly without changing its coordinates, and saves the original headers.
+setup_amrfinderplus_db: Downloads the AMRFinderPlus database when updating is enabled, checks it, and records its version.
+setup_card_db: Downloads CARD with rgi auto_load and records the RGI and CARD versions.
+init_card_rgi: Runs RGI once on a short test sequence so that the BLAST database exists before samples run in parallel.
+setup_resfinder_component: Downloads and installs one database (ResFinder, PointFinder or DisinFinder) at the configured revision.
+setup_resfinder_db: Marks the three ResFinder databases as ready and records their versions.
+setup_abricate_db: Downloads one ABRicate database, or uses the copy bundled with ABRicate if the download fails.
+abricate_manifest: Checks and lists the ABRicate databases and records their versions and update status.
+amrfinderplus_prodigal: Predicts the proteins of one assembly for the AMRFinderPlus protein search.
+run_amrfinderplus: Runs AMRFinderPlus on one assembly.
+run_card_rgi: Runs RGI with CARD on one assembly.
+run_resfinder: Runs ResFinder on one assembly, and PointFinder when a species is set.
+run_abricate: Runs ABRicate on one assembly with one database.
+raw_callset_amrfinderplus: Joins the original AMRFinderPlus results of all samples in raw/callsets.
+raw_callset_card_rgi: Joins the original RGI results of all samples in raw/callsets.
+raw_callset_resfinder: Joins the original ResFinder results of all samples in raw/callsets.
+raw_callset_pointfinder: Joins the original PointFinder results of the samples with a species.
+raw_callset_abricate: Joins the original ABRicate results of all samples, one table per database.
+normalize_amrfinderplus: Converts the AMRFinderPlus results of one sample to the shared record format.
+normalize_card_rgi: Converts the RGI results of one sample to the shared record format.
+normalize_resfinder: Converts the ResFinder results of one sample to the shared record format.
+normalize_abricate: Converts the ABRicate results of one sample and database to the shared record format.
+detail_summary_amrfinderplus: Joins the normalized AMRFinderPlus records of all samples.
+detail_summary_card_rgi: Joins the normalized RGI records of all samples.
+detail_summary_resfinder: Joins the normalized ResFinder records of all samples.
+detail_summary_abricate: Joins the normalized ABRicate records of all samples, one table per database.
+organize_locus_callsets: Keeps the gene and interval records of each source in normalized/callsets/loci.
+normalize_variant_callsets: Collects the mutations from AMRFinderPlus, RGI and PointFinder in one format, together with the PointFinder rules.
+harmonize_amr: Integrates loci and variants and writes the result tables, AMR profiles, Excel workbook and figures.
+collect_versions: Records the versions of the workflow, tools and databases.
+render_harmonize_report: Creates the HTML report from the integrated results, original results and versions.

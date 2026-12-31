@@ -1,0 +1,94 @@
+# Analysis workflow started by run_harmonize_amr
+# slitherflow render docs/assets/figures/harmonizeamr-workflow.yaml --strict
+title: HarmonizeAMR workflow
+subtitle: run_harmonize_amr
+theme: light
+repo: https://github.com/magbio/harmonize_amr
+style:
+  ink: '#25292e'
+  muted: '#5c6670'
+  background: '#ffffff'
+  line_width: 5
+  row_height: 84
+  station_radius: 9
+  gap: 5
+  spacing: 114
+  branch_spacing: 116
+  corner: 15
+  margin: 40
+input:
+  label: Assemblies
+  sublabel: One per sample
+  file: FASTA
+trunk:
+  stations:
+    - {name: Prepare assemblies, x: 205, tool: Shared coordinates, rule: prepare_assembly}
+  lines: [amrfinderplus, card, resfinder, abricate, custom]
+  split_gap: 78
+  branch_gap: 0
+lines:
+  amrfinderplus:
+    name: AMRFinderPlus
+    color: '#306a9a'
+    row: -2
+    to: {line: resfinder, station: ''}
+    stations:
+      - {name: Prodigal, x: 490, tool: Predicted proteins, rule: amrfinderplus_prodigal, label: above}
+      - {name: AMRFinderPlus, x: 635, tool: NCBI database, rule: run_amrfinderplus, label: above}
+  card:
+    name: RGI
+    color: '#835181'
+    row: -1
+    to: {line: resfinder, station: ''}
+    stations:
+      - {name: RGI, x: 560, tool: CARD, rule: run_card_rgi, label: above}
+  resfinder:
+    name: ResFinder
+    color: '#277a6b'
+    row: 0
+    to: none
+    stations:
+      - {name: ResFinder, x: 560, tool: ResFinder and PointFinder, rule: run_resfinder, label: above}
+      - {name: '', x: 750}
+      - {name: Normalize, x: 833, tool: One record format, label: below}
+      - {name: ' ', x: 916}
+  abricate:
+    name: ABRicate
+    color: '#807228'
+    row: 1
+    to: {line: resfinder, station: ''}
+    stations:
+      - {name: ABRicate, x: 560, tool: Five databases, rule: run_abricate, label: below}
+  custom:
+    name: Custom BLAST
+    color: '#6b7280'
+    row: 2
+    to: {line: resfinder, station: ''}
+    optional: true
+    stations:
+      - {name: Custom BLAST, x: 560, tool: Your own sequences, rule: run_custom_blast, label: below}
+  loci:
+    name: Genomic loci
+    color: '#c8651b'
+    row: -1
+    from: {line: resfinder, station: ' '}
+    to: terminus
+    stations:
+      - {name: Locus callsets, x: 1055, tool: Genes and intervals, rule: organize_locus_callsets, label: above}
+      - {name: Integrate loci, x: 1215, tool: Overlapping positions, rule: harmonize_amr, label: above}
+  variants:
+    name: Sequence variants
+    color: '#a22656'
+    row: 1
+    from: {line: resfinder, station: ' '}
+    to: terminus
+    stations:
+      - {name: Variant callsets, x: 1055, tool: Mutations and rules, rule: normalize_variant_callsets, label: below}
+      - {name: Integrate variants, x: 1215, tool: Equivalent changes, rule: harmonize_amr, label: below}
+terminus:
+  name: Results and report
+  sublabel: Tables · Excel · HTML
+  row: 0
+  x: 1360
+  rule: render_harmonize_report
+footnote: The four tools are enabled by default and can be switched off. The dashed Custom BLAST route is off by default.

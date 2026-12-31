@@ -4,3 +4,7 @@ test
 old_versions
 README.html
 docs/images/Thumbs.db
+/site/
+/.venv-docs/
+/docs/overrides/__pycache__/
+/dev/

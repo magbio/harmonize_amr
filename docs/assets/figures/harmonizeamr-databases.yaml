@@ -1,0 +1,68 @@
+# Database download and update with update_databases.sh
+# slitherflow render docs/assets/figures/harmonizeamr-databases.yaml --strict
+title: Database update
+subtitle: update_databases.sh
+theme: light
+repo: https://github.com/magbio/harmonize_amr
+style:
+  ink: '#25292e'
+  muted: '#5c6670'
+  background: '#ffffff'
+  line_width: 5
+  row_height: 84
+  station_radius: 9
+  gap: 5
+  spacing: 114
+  branch_spacing: 116
+  corner: 15
+  margin: 56
+input:
+  label: Database folder
+  sublabel: New or existing
+  file: DIR
+trunk:
+  stations:
+    - {name: Configure, x: 235, tool: Sources and revisions}
+  lines: [amrfinderplus, card, resfinder, abricate]
+  split_gap: 60
+  branch_gap: 0
+lines:
+  amrfinderplus:
+    name: AMRFinderPlus
+    color: '#306a9a'
+    row: -1.5
+    to: terminus
+    stations:
+      - {name: Download NCBI database, x: 540, tool: amrfinder_update, rule: setup_amrfinderplus_db, label: above}
+      - {name: Check and record version, x: 860, tool: amrfinder -V, rule: setup_amrfinderplus_db, label: above}
+  card:
+    name: CARD
+    color: '#835181'
+    row: -0.5
+    to: terminus
+    stations:
+      - {name: Download CARD, x: 540, tool: rgi auto_load, rule: setup_card_db, label: above}
+      - {name: Initialize RGI, x: 860, tool: Test search with rgi main, rule: init_card_rgi, label: above}
+  resfinder:
+    name: ResFinder databases
+    color: '#277a6b'
+    row: 0.5
+    to: terminus
+    stations:
+      - {name: Download and install, x: 540, tool: ResFinder · PointFinder · DisinFinder, rule: setup_resfinder_component, label: below}
+      - {name: Record versions, x: 860, tool: ResFinder and its databases, rule: setup_resfinder_db, label: below}
+  abricate:
+    name: ABRicate
+    color: '#807228'
+    row: 1.5
+    to: terminus
+    stations:
+      - {name: Download databases, x: 540, tool: ncbi · card · resfinder · argannot · megares, rule: setup_abricate_db, label: below}
+      - {name: Check and list, x: 860, tool: abricate --check, rule: abricate_manifest, label: below}
+terminus:
+  name: Update manifest
+  sublabel: Versions and status
+  row: 0
+  x: 1130
+  file: TXT
+footnote: If an ABRicate download fails, the copy bundled with ABRicate is used. A custom BLAST database is built during the analysis.

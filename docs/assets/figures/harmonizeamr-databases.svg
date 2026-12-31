@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1364 594" width="1364" height="594">
+<rect width="1364" height="594" fill="#ffffff"/>
+<text x="56.0" y="56.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#25292e" text-anchor="start">Database update</text>
+<text x="56.0" y="84.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#5c6670" text-anchor="start">update_databases.sh</text>
+<path d="M120.0,293.5 L280.0,293.5 Q295.0,293.5 305.6,304.1 L402.9,401.4 Q413.5,412.0 428.5,412.0 L1121.0,412.0 Q1136.0,412.0 1136.0,397.0 L1136.0,312.0" fill="none" stroke="#807228" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M120.0,288.5 L280.0,288.5 Q295.0,288.5 305.6,299.1 L323.9,317.4 Q334.5,328.0 349.5,328.0 L1116.0,328.0 Q1124.0,328.0 1124.0,320.0 L1124.0,312.0" fill="none" stroke="#277a6b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M120.0,283.5 L280.0,283.5 Q295.0,283.5 305.6,272.9 L323.9,254.6 Q334.5,244.0 349.5,244.0 L1116.0,244.0 Q1124.0,244.0 1124.0,252.0 L1124.0,260.0" fill="none" stroke="#835181" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M120.0,278.5 L280.0,278.5 Q295.0,278.5 305.6,267.9 L402.9,170.6 Q413.5,160.0 428.5,160.0 L1121.0,160.0 Q1136.0,160.0 1136.0,175.0 L1136.0,260.0" fill="none" stroke="#306a9a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="222.0" y="265.5" width="26" height="41.0" rx="13.0" fill="#ffffff" stroke="#25292e" stroke-width="3.2"/>
+<text x="235.0" y="329.5" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#25292e" text-anchor="middle">Configure</text>
+<text x="235.0" y="346.5" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#5c6670" text-anchor="middle">Sources and revisions</text>
+<circle cx="540.0" cy="160.0" r="9" fill="#ffffff" stroke="#25292e" stroke-width="3.2"/>
+<text x="540.0" y="126.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#25292e" text-anchor="middle">Download NCBI database</text>
+<text x="540.0" y="143.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#5c6670" text-anchor="middle">amrfinder_update</text>
+<circle cx="860.0" cy="160.0" r="9" fill="#ffffff" stroke="#25292e" stroke-width="3.2"/>
+<text x="860.0" y="126.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#25292e" text-anchor="middle">Check and record version</text>
+<text x="860.0" y="143.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#5c6670" text-anchor="middle">amrfinder -V</text>
+<circle cx="540.0" cy="244.0" r="9" fill="#ffffff" stroke="#25292e" stroke-width="3.2"/>
+<text x="540.0" y="210.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#25292e" text-anchor="middle">Download CARD</text>
+<text x="540.0" y="227.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#5c6670" text-anchor="middle">rgi auto_load</text>
+<circle cx="860.0" cy="244.0" r="9" fill="#ffffff" stroke="#25292e" stroke-width="3.2"/>
+<text x="860.0" y="210.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#25292e" text-anchor="middle">Initialize RGI</text>
+<text x="860.0" y="227.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#5c6670" text-anchor="middle">Test search with rgi main</text>
+<circle cx="540.0" cy="328.0" r="9" fill="#ffffff" stroke="#25292e" stroke-width="3.2"/>
+<text x="540.0" y="364.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#25292e" text-anchor="middle">Download and install</text>
+<text x="540.0" y="381.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#5c6670" text-anchor="middle">ResFinder · PointFinder · DisinFinder</text>
+<circle cx="860.0" cy="328.0" r="9" fill="#ffffff" stroke="#25292e" stroke-width="3.2"/>
+<text x="860.0" y="364.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#25292e" text-anchor="middle">Record versions</text>
+<text x="860.0" y="381.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#5c6670" text-anchor="middle">ResFinder and its databases</text>
+<circle cx="540.0" cy="412.0" r="9" fill="#ffffff" stroke="#25292e" stroke-width="3.2"/>
+<text x="540.0" y="448.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#25292e" text-anchor="middle">Download databases</text>
+<text x="540.0" y="465.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#5c6670" text-anchor="middle">ncbi · card · resfinder · argannot · megares</text>
+<circle cx="860.0" cy="412.0" r="9" fill="#ffffff" stroke="#25292e" stroke-width="3.2"/>
+<text x="860.0" y="448.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#25292e" text-anchor="middle">Check and list</text>
+<text x="860.0" y="465.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#5c6670" text-anchor="middle">abricate --check</text>
+<rect x="1113.0" y="255.0" width="34" height="62.0" rx="17.0" fill="#ffffff" stroke="#25292e" stroke-width="3.2"/>
+<text x="1160.0" y="282.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#25292e" text-anchor="start">Update manifest</text>
+<text x="1160.0" y="301.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#5c6670" text-anchor="start">Versions and status</text>
+<path d="M55.0,257.0 H88.0 L101.0,270.0 V315.0 H55.0 Z" fill="#ffffff" stroke="#25292e" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M88.0,257.0 V270.0 H101.0" fill="none" stroke="#25292e" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="50.0" y="284.0" width="56.0" height="18" rx="3" fill="#57606a"/>
+<text x="78.0" y="298.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">DIR</text>
+<text x="78.0" y="228.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#25292e" text-anchor="middle">Database folder</text>
+<text x="78.0" y="244.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#5c6670" text-anchor="middle">New or existing</text>
+<path d="M1153.1,312.3 L1177.0,339.4" fill="none" stroke="#8c959f" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/>
+<path d="M1181.0,341.0 H1214.0 L1227.0,354.0 V399.0 H1181.0 Z" fill="#ffffff" stroke="#25292e" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M1214.0,341.0 V354.0 H1227.0" fill="none" stroke="#25292e" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="1176.0" y="368.0" width="56.0" height="18" rx="3" fill="#306a9a"/>
+<text x="1204.0" y="382.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">TXT</text>
+<line x1="56" y1="493.8" x2="1307.9" y2="493.8" stroke="#d0d7de" stroke-width="1.5"/>
+<line x1="56" y1="529.8" x2="102" y2="529.8" stroke="#306a9a" stroke-width="5" stroke-linecap="round"/>
+<text x="114.0" y="534.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#25292e" text-anchor="start">AMRFinderPlus</text>
+<line x1="240.46" y1="529.8" x2="286.46000000000004" y2="529.8" stroke="#835181" stroke-width="5" stroke-linecap="round"/>
+<text x="298.5" y="534.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#25292e" text-anchor="start">CARD</text>
+<line x1="358.14" y1="529.8" x2="404.14" y2="529.8" stroke="#277a6b" stroke-width="5" stroke-linecap="round"/>
+<text x="416.1" y="534.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#25292e" text-anchor="start">ResFinder databases</text>
+<line x1="587.12" y1="529.8" x2="633.12" y2="529.8" stroke="#807228" stroke-width="5" stroke-linecap="round"/>
+<text x="645.1" y="534.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#25292e" text-anchor="start">ABRicate</text>
+<circle cx="744.48" cy="529.8" r="9" fill="#ffffff" stroke="#25292e" stroke-width="3"/>
+<text x="761.5" y="534.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#25292e" text-anchor="start">Step</text>
+<text x="56.0" y="563.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#5c6670" text-anchor="start">If an ABRicate download fails, the copy bundled with ABRicate is used. A custom BLAST database is built during the analysis.</text>
+</svg>

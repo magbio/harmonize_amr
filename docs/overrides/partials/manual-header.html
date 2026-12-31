@@ -1,0 +1,50 @@
+<header class="md-header manual-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="{{ lang.t('header') }}">
+    <label class="md-header__button md-icon" for="__drawer" aria-label="Open navigation">
+      {% include ".icons/material/menu.svg" %}
+    </label>
+    <a class="md-header__button md-logo manual-logo" href="{{ config.extra.homepage | url }}" aria-label="HarmonizeAMR documentation">
+      <picture>
+        <source media="(max-width: 27em)" srcset="{{ config.theme.favicon | url }}">
+        {% include "partials/logo.html" %}
+      </picture>
+    </a>
+    <span class="manual-title">User Manual</span>
+    <span class="manual-version-label" id="manual-version-label">Version</span>
+    <details class="manual-version">
+      <summary aria-labelledby="manual-version-label manual-version-number">
+        <span id="manual-version-number">{{ config.extra.manual_version }}</span>
+        {% include ".icons/material/chevron-down.svg" %}
+      </summary>
+      <ul>
+        <li><span aria-current="true">{{ config.extra.manual_version }} <small>Current</small></span></li>
+        {% for edition in config.extra.manual_versions %}
+          <li><a href="{{ edition.url | url }}">{{ edition.version }}</a></li>
+        {% endfor %}
+        <li><a href="{{ config.repo_url.rstrip('/') }}/releases">Release history</a></li>
+      </ul>
+    </details>
+    <div class="manual-header__spacer"></div>
+    <a class="md-header__button md-icon manual-download" href="{{ config.extra.manual_pdf | url }}"
+       download title="Download the complete HarmonizeAMR manual (PDF)" aria-label="Download the complete HarmonizeAMR manual (PDF)">
+      {% include ".icons/material/download.svg" %}
+      <span>Download PDF</span>
+    </a>
+    {% if "material/search" in config.plugins and config.plugins["material/search"].config.enabled %}
+      <label class="md-header__button md-icon" for="__search" aria-label="Open search">
+        {% include ".icons/material/magnify.svg" %}
+      </label>
+      {% include "partials/search.html" %}
+    {% endif %}
+    {% if config.repo_url %}
+      <a class="md-header__button md-icon manual-repo" href="{{ config.repo_url }}"
+         title="HarmonizeAMR on GitHub" aria-label="HarmonizeAMR on GitHub">
+        {% include ".icons/" ~ config.theme.icon.repo ~ ".svg" %}
+      </a>
+    {% endif %}
+    {% if config.theme.palette and config.theme.palette is not mapping %}
+      {% include "partials/palette.html" %}
+      {% include "partials/javascripts/palette.html" %}
+    {% endif %}
+  </nav>
+</header>
