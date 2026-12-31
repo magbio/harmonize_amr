@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-31
+
+Corrects the HTML report and adds the user manual. The integration method and the result tables are unchanged.
+
 ### Added
 
 - User manual as a website and PDF, built from Markdown with `mkdocs`. It is based on the GitLab wiki and describes every column of the result tables.
@@ -52,5 +56,6 @@ First release.
 
 - `update_databases.sh` downloads and updates all databases and records their versions in a manifest.
 
-[Unreleased]: https://github.com/magbio/harmonize_amr/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/magbio/harmonize_amr/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/magbio/harmonize_amr/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/magbio/harmonize_amr/releases/tag/v1.0.0
