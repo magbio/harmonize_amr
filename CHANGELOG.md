@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The variants table of the HTML report now shows the annotation status. The column was empty in 1.0.0.
 - Three outdated tests that failed with the released scripts.
 - The README logo and rule graph are readable on dark backgrounds.
 

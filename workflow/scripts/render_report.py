@@ -63,7 +63,6 @@ COLUMN_LABELS = {
     "resistance_phenotype": "Resistance phenotype",
     "combination_context": "Combination context",
     "combination_status": "Combination status",
-    "agreement_status": "Agreement status",
     "type": "Type",
     "component": "Software / database",
     "version": "Version",
@@ -1459,7 +1458,7 @@ def main() -> int:
         "resistance_phenotype",
         "combination_context",
         "combination_status",
-        "agreement_status",
+        "annotation_status",
         "supporting_sources",
     ]
     variant_default_cols = [
@@ -1468,7 +1467,7 @@ def main() -> int:
         "variant_type",
         "resistance_class",
         "resistance_phenotype",
-        "agreement_status",
+        "annotation_status",
         "supporting_sources",
     ]
 
